@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tsundere · licht interfaceprototype</title>
+  <!-- opmaak; ?v=7 ophogen als je style.css aanpast, anders pakt de browser de oude -->
+  <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+  <main class="scene" aria-label="Tsundere, de digitale assistent">
+    <!-- zachte gloed achter Tsundere -->
+    <div class="aura" aria-hidden="true"></div>
+    <div class="pet-zone">
+      <!-- tekstballon, app.js zet hier de antwoorden in -->
+      <div id="speech" class="speech" role="status" aria-live="polite"></div>
+      <div class="shadow" aria-hidden="true"></div>
+      <!-- Tsundere zelf: klikken = invoerveld open/dicht, het gezicht verandert via app.js -->
+      <button id="pet" class="pet" type="button" aria-label="Praat met Tsundere" aria-expanded="false" aria-controls="composer">
+        <span class="face" id="face" aria-hidden="true">0_0</span>
+        <span class="cheeks" aria-hidden="true"></span>
+      </button>
+      <!-- invoerveld met microfoon, voorlezen en versturen -->
+      <form id="composer" class="composer" aria-label="Stel Tsundere een vraag">
+        <label class="sr-only" for="message">Je vraag</label>
+        <input id="message" type="text" maxlength="500" autocomplete="off" placeholder="Vertel maar…" tabindex="-1">
+        <button id="mic-button" type="button" aria-label="Spraak inspreken" tabindex="-1" title="Ctrl+Enter">🎤</button>
+        <button id="voice-button" type="button" aria-label="Voorlezen aan/uit" tabindex="-1">🔊</button>
+        <button type="submit" aria-label="Versturen" tabindex="-1">↑</button>
+      </form>
+    </div>
+  </main>
+  
+  <!-- debug button rechtsboven: wat de AI herkent en besluit -->
+  <button id="ai-toggle" aria-label="AI en debug">🔍</button>
+  <div id="ai-window">
+    <div class="header">AI Gedachten &amp; Debug</div>
+    <div id="debug-panel"></div>
+  </div>
+  <!-- shortcut button linksonder -->
+  <button id="shortcuts-toggle" aria-label="Shortcuts">⌨</button>
+  <div id="shortcuts-panel">
+    <div class="header">Shortcuts</div>
+    <div id="shortcuts-list">
+      <div class="shortcut-item"><div class="shortcut-key">Enter</div><div class="shortcut-desc">Versturen</div></div>
+      <div class="shortcut-item"><div class="shortcut-key">Ctrl+Enter</div><div class="shortcut-desc">Spraak aan/uit</div></div>
+      <div class="shortcut-item"><div class="shortcut-key">Escape</div><div class="shortcut-desc">Sluiten</div></div>
+    </div>
+  </div>
+
+  <!-- alles wat de pagina doet; ook hier ?v= ophogen na een aanpassing -->
+  <script src="app.js?v=7"></script>
+</body>
+</html>

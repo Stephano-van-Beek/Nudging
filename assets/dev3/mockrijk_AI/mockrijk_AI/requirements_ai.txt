@@ -1,0 +1,6 @@
+flask
+flask-cors
+requests
+numpy
+sentence-transformers   # haalt ook torch binnen (grote download)
+vosk                    # alleen voor spraak (vosk_server.py)

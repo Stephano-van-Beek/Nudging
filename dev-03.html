@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Dev 03 van het Nudging-project.">
-  <title>Dev 03 | Nudging Devblog</title>
+  <meta name="description" content="Dev 03 over Tsundere: de pet van MockRijk krijgt een AI-engine met een Sentence Transformer, Ollama en offline spraak.">
+  <title>Dev 03 | Tsundere leert praten</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="header_mid">
     <div class="container_mid">
       <h1 class="site-title">Dev 03</h1>
-      <p class="site-tagline"><time datetime="2026-10-25">25 oktober 2026</time></p>
+      <p class="site-tagline"><time datetime="2026-11-27">27 november 2026</time></p>
     </div>
   </header>
 
@@ -26,24 +26,721 @@
 
   <main class="container_mid dev_blog">
     <article class="blog_text">
-      <p class="post-meta">Devblog &middot; 25 oktober 2026</p>
+      <p class="post-meta">Devblog &middot; 17 t/m 27 november 2026 &middot; MockRijk v7</p>
+      <h2>Tsundere leert praten</h2>
+      <p>
+        In Dev 03 heb ik de pet van MockRijk uitgebreid met AI. Ian had de MockRijk-omgeving
+        al gebouwd, met daarin een klein figuurtje dat je kunt aanklikken en dat met vaste
+        zinnen reageert. Mijn taak was om die pet, Tsundere, een vraag van een medewerker
+        echt te laten begrijpen en naar de goede O&amp;P-dienst te laten verwijzen. In dit
+        devlog beschrijf ik niet vooral wat ik gebouwd heb, maar waar ik vastliep, wat ik
+        eerst dacht, hoe ik het uitzocht en hoe ik het heb opgelost.
+      </p>
+
+      <div class="report-stats" aria-label="Dev 03 in cijfers">
+        <div><strong>4</strong><span>werkdagen</span></div>
+        <div><strong>8</strong><span>bugs uitgezocht</span></div>
+        <div><strong>2&times;</strong><span>koers bijgesteld</span></div>
+        <div><strong>52 &rarr; 20 s</strong><span>antwoordtijd</span></div>
+        <div><strong>3</strong><span>terugvalopties</span></div>
+      </div>
+
+      <h4>Tijdlijn</h4>
+      <ul>
+        <li><strong>17 november:</strong> opdracht gekregen, doelen opgeschreven, de STM onderzocht.</li>
+        <li><strong>24 november:</strong> bewust niets gebouwd: uitgezocht waar het in Ians project moest komen en modellen vergeleken.</li>
+        <li><strong>26 november:</strong> bouwen. De eerste fouten met Ollama en de spraakherkenning van de browser.</li>
+        <li><strong>27 november ('s nachts):</strong> Vosk werkte niet, het startscript opende de verkeerde pagina en het project liep uit de hand. Teruggegaan naar klein.</li>
+        <li><strong>27 november:</strong> de engine robuust gemaakt, opgeruimd en het eindresultaat getest.</li>
+      </ul>
+
       <section class="blog_block">
-        <p class="block-label">Dev 03 &middot; Testblok</p>
-        <h2>De uitwerking</h2>
+        <p class="block-label">Deel 01 &middot; 17 november &middot; De opdracht</p>
+        <h3>Van "een AI in de pet" naar een plan</h3>
+        <div class="content-with-image">
+          <div>
+            <h4>Het startpunt van Ian</h4>
+            <p>
+              Dit is de pet die ik van Ian kreeg. Tsundere staat in het midden, en als je erop
+              klikt, opent er een invoerveld. Ze reageerde alleen met vaste zinnen en begreep de
+              vraag zelf niet.
+            </p>
+          </div>
+          <figure class="inline-image">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_1.jpeg" data-alt="De originele MockRijk-pet van Ian">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_1.jpeg" alt="De originele MockRijk-pet van Ian">
+            </button>
+            <figcaption>De pet zoals ik hem van Ian kreeg.</figcaption>
+          </figure>
+        </div>
+        <div class="content-with-image content-with-image--reverse">
+          <div>
+            <p>Met het invoerveld open kon je typen, maar er zat nog geen AI achter.</p>
+          </div>
+          <figure class="inline-image">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_2.jpeg" data-alt="De originele pet met het invoerveld open">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_2.jpeg" alt="De originele pet met het invoerveld open">
+            </button>
+            <figcaption>Het invoerveld van de originele pet.</figcaption>
+          </figure>
+        </div>
         <p>
-          In Dev 03 beschrijf ik de uitwerking van ons project. Deze pagina staat
-          alvast klaar voor de volgende ontwikkeling, test en reflectie.
+          Op 17 november heb ik voor mezelf opgeschreven wat de AI moet kunnen:
+        </p>
+        <ol class="process-list">
+          <li>een bericht omzetten naar JSON, zodat de rest van de code ermee kan rekenen;</li>
+          <li>uit een bericht de belangrijke gegevens halen, zoals sleutelwoorden;</li>
+          <li>aan het eind, na de Python-code, de uitkomst omzetten naar gewone mensentaal.</li>
+        </ol>
+        <h4>Iets nieuws: de Sentence Transformer (STM)</h4>
+        <p>
+          Een teamgenoot van Ian stelde voor om een <em>Sentence Transformer Model</em> te
+          gebruiken. Dat kende ik niet, dus daar ben ik eerst in gedoken. Een STM leest een zin
+          en zet die om in een rij getallen (een <em>embedding</em>) die staat voor de betekenis
+          van de zin. Zinnen die ongeveer hetzelfde betekenen, liggen dicht bij elkaar, ook als
+          ze andere woorden gebruiken:
+        </p>
+        <ul>
+          <li>"mijn team werkt slecht samen"</li>
+          <li>"er is veel ruzie op mijn afdeling"</li>
+        </ul>
+        <p>
+          Er zit geen enkel gedeeld trefwoord in, maar een STM ziet dat ze over hetzelfde gaan.
+          Dat was precies waar de pet tekort schoot: die werkte alleen op trefwoorden. Een STM
+          is wel iets anders dan een taalmodel zoals Ollama: het schrijft geen tekst, het
+          <em>vergelijkt</em> alleen betekenis. Dat onderscheid had ik toen nog niet scherp, en
+          dat gaf later een fout.
         </p>
       </section>
 
       <section class="blog_block">
-        <p class="block-label">Testafbeelding</p>
-        <h3>Afbeeldingen voor Dev 03</h3>
-        <p>Nieuwe afbeeldingen voor deze dev_blog komen in de map <code>assets/dev3/</code>.</p>
+        <p class="block-label">Deel 02 &middot; 24 november &middot; Eerst snappen, dan bouwen</p>
+        <h3>De volgorde van de engine</h3>
+        <p>
+          <strong>Wat lastig was:</strong> de codebase van Ian was groot en ik wist niet waar mijn
+          AI moest komen of welke bestanden ik zou raken. Als ik meteen was gaan bouwen, had ik
+          dingen kapotgemaakt die ik niet begreep.
+        </p>
+        <p>
+          <strong>Mijn keuze:</strong> ik heb deze dag bewust niets gebouwd. Ik heb alleen
+          uitgezocht <em>waar</em> het moest komen en <em>hoeveel</em> bestanden het zou worden.
+          Daaruit kwam deze volgorde:
+        </p>
+        <div class="code-snippets">
+          <figure class="code-card">
+            <figcaption>Hoe een vraag door het systeem gaat</figcaption>
+            <pre><code>vraag
+ -> STM (herkent de behoefte)
+ -> koppelen aan de dienstenlijst
+ -> Python-ranking (beslist)
+ -> LLM (zegt het in gewone taal)</code></pre>
+          </figure>
+        </div>
+        <p>
+          <strong>De AI herkent en formuleert, de Python-code beslist.</strong> Een taalmodel
+          kan een dienst verzinnen die niet bestaat. Python kan dat niet: die kiest alleen uit de
+          lijst. De LLM mag dus alleen het besluit verwoorden, niet het besluit nemen.
+        </p>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Deel 03 &middot; 17 t/m 24 november &middot; Onderzoek</p>
+        <h3>Welke modellen en waarom</h3>
+        <p>
+          Voordat ik koos, heb ik verschillende modellen voor de STM, het taalmodel en de spraak
+          met elkaar vergeleken. Daarbij heb ik steeds op dezelfde eisen gelet:
+        </p>
+        <ul>
+          <li><strong>lokaal:</strong> vragen en stemmen van medewerkers gaan niet naar een extern bedrijf;</li>
+          <li><strong>goed Nederlands;</strong></li>
+          <li><strong>gratis en open source;</strong></li>
+          <li><strong>draait op een gewone laptop</strong>, zonder dure GPU.</li>
+        </ul>
+
+        <div class="report-data">
+          <div>
+            <h4>Sentence Transformer</h4>
+            <table>
+              <caption>Vergeleken STM-modellen</caption>
+              <thead>
+                <tr><th scope="col">Model</th><th scope="col">Oordeel</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>BAAI/bge-m3</strong></td><td><strong>Gekozen</strong>: meertalig, goed Nederlands</td></tr>
+                <tr><td>multilingual-e5</td><td>Goed alternatief</td></tr>
+                <tr><td>bge-small-en</td><td>Valt af: alleen Engels</td></tr>
+                <tr><td>BERTje / Dutch-BERT</td><td>Valt af: kleiner en ouder</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h4>Spraak naar tekst</h4>
+            <table>
+              <caption>Vergeleken voice-opties</caption>
+              <thead>
+                <tr><th scope="col">Optie</th><th scope="col">Oordeel</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Web Speech (browser)</td><td>Valt af: audio gaat naar Google</td></tr>
+                <tr><td>Via Ollama</td><td>Kan niet: Ollama doet geen spraak</td></tr>
+                <tr><td>Whisper</td><td>Verstaat goed, maar te zwaar op CPU</td></tr>
+                <tr><td><strong>Vosk</strong></td><td><strong>Gekozen</strong>: offline, ca. 50 MB</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h4>Waarom deze keuzes?</h4>
+        <ul>
+          <li>
+            <strong>STM: <code>BAAI/bge-m3</code>.</strong> Meertalig en goed in Nederlands zonder
+            bij te trainen, en het kan lange vragen lezen. Het nadeel is de grootte (ca. 2 GB).
+            Daarom blijven de trefwoorden bestaan als vangnet zolang het model laadt.
+          </li>
+          <li>
+            <strong>Taalmodel: Ollama met <code>neural-chat</code>.</strong> Ik heb het vergeleken
+            met mistral, openhermes en llama2. Ollama kende ik al uit Dev 02, het draait lokaal en
+            in <code>config.json</code> kun je makkelijk een ander model kiezen. llama2 viel af
+            omdat het zonder GPU te traag is.
+          </li>
+          <li>
+            <strong>Spraak: Vosk.</strong> De spraakherkenning van de browser was het makkelijkst,
+            maar stuurt stemmen naar Google. Whisper verstaat beter, maar was bovenop bge-m3 en
+            neural-chat te zwaar voor een laptop. Vosk werkt offline en is klein.
+          </li>
+          <li>
+            <strong>Voorlezen: de browser zelf.</strong> Er hoeft niets extra geïnstalleerd te
+            worden en het gebruikt de Nederlandse stem van Windows.
+          </li>
+        </ul>
+        <p>
+          Bij het vergelijken heb ik een AI-assistent gebruikt, maar niet alles klopte. Die
+          raadde bijvoorbeeld <code>ollama pull BAAI/bge-m3</code> aan, wat niet werkt. Daarom heb
+          ik de keuzes zelf getest.
+        </p>
+        <a class="pdf-download zip-download" href="assets/dev3/mockrijk_AI/mockrijk_AI/ONDERZOEK.md" download>
+          Download het volledige onderzoek (MD)
+        </a>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Deel 04 &middot; 26 en 27 november &middot; Bouwen en tegenslagen</p>
+        <h3>Foutmeldingen die iets anders betekenden dan ik dacht</h3>
+        <p>
+          Ik heb alles in een eigen map (<code>mockrijk_AI/</code>) gezet, met een eigen
+          startscript. Zo kon ik altijd terug als het misging. Hieronder staan de problemen in de
+          volgorde waarin ik ze tegenkwam, steeds met wat ik eerst dacht, hoe ik het uitzocht en
+          hoe ik het heb opgelost.
+        </p>
+
+        <h4>1. De pagina laadde, maar niets werkte</h4>
+        <p><strong>Probleem:</strong> na het overzetten van de pet-pagina naar mijn nieuwe map kon je nergens op klikken.</p>
+        <p><strong>Hoe ik het uitzocht:</strong> ik heb de bestanden in de map geopend. <code>style.css</code> en <code>app.js</code> waren leeg; de opmaak en de code stonden nog in de oude bestanden.</p>
+        <p><strong>Oplossing en les:</strong> alles opnieuw meegekopieerd. Als je een pagina verhuist, verhuis dan ook alles waar hij van afhangt, en controleer dat.</p>
+
+        <h4>2. "pull model manifest: file does not exist"</h4>
+        <p><strong>Probleem:</strong> <code>ollama pull BAAI/bge-m3</code> gaf deze fout.</p>
+        <p><strong>Wat ik eerst dacht:</strong> dat mijn internet het niet deed of dat de download mislukte.</p>
+        <p><strong>Hoe ik het uitzocht:</strong> ik heb de foutmelding letterlijk gelezen. "Manifest does not exist" betekent dat Ollama het model niet kent. bge-m3 is een Hugging Face-model, geen Ollama-model.</p>
+        <p><strong>Oplossing en les:</strong> <code>sentence-transformers</code> downloadt bge-m3 zelf. Ik had de STM (betekenis vergelijken) en de LLM (tekst schrijven) door elkaar gehaald. Die komen uit verschillende bronnen.</p>
+
+        <h4>3. "Ollama fout: 404" in de pet</h4>
+        <div class="content-with-image">
+          <div>
+            <p><strong>Probleem:</strong> Ollama was gekoppeld, maar Tsundere antwoordde met "Ollama fout: 404".</p>
+            <p><strong>Hoe ik het uitzocht:</strong> Ollama draaide wel, dus het lag niet aan de verbinding. Een 404 betekent "niet gevonden": Ollama kon het model dat de code vroeg niet vinden.</p>
+            <p><strong>Oplossing:</strong> het model eerst goed downloaden met <code>ollama pull neural-chat</code>. Later heb ik de engine zo gemaakt dat hij het eerste model pakt dat wel geïnstalleerd is, als het gevraagde model ontbreekt.</p>
+          </div>
+          <figure class="inline-image">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_3.jpeg" data-alt="Tsundere geeft de melding Ollama fout: 404">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_3.jpeg" alt="Tsundere geeft de melding Ollama fout: 404">
+            </button>
+            <figcaption>De eerste poging met Ollama: fout 404.</figcaption>
+          </figure>
+        </div>
+
+        <h4>4. De pet antwoordde niet</h4>
+        <p><strong>Probleem:</strong> alle servers draaiden, maar er kwam geen antwoord.</p>
+        <p><strong>Hoe ik het uitzocht:</strong> stap voor stap: laadt de pagina? Ja. Reageert de engine? Die bleef hangen. De engine wachtte op Ollama, en Ollama moest het model nog in het geheugen laden.</p>
+        <p><strong>Wat ik ervan leerde:</strong> als één onderdeel traag of uit is, mag de hele pet niet stilvallen. Daar komen later de terugvalopties uit voort (zie deel 06).</p>
+
+        <h4>5. De luistermodus ging steeds vanzelf uit</h4>
+        <p><strong>Probleem:</strong> met Ctrl+Enter zette ik de luistermodus aan, maar de tekstballon zei "Ik luister..." en sprong dan terug naar typen.</p>
+        <p><strong>Hoe ik het uitzocht:</strong> in plaats van te gokken heb ik het debuglog bekeken:</p>
+        <div class="code-snippets">
+          <figure class="code-card">
+            <figcaption>Het debuglog liet zien wat er misging</figcaption>
+            <pre><code>[11:21:07] Microfoon: AAN
+[11:21:07] Spraakherkenning fout: network
+[11:21:08] Luister mode: AAN</code></pre>
+          </figure>
+        </div>
+        <p>
+          Er zaten twee problemen door elkaar. Luisteren kon alleen als het chatvenster open stond,
+          en elke fout zette de luistermodus meteen uit. De echte oorzaak van "network": de
+          spraakherkenning van de browser stuurt je stem naar servers van Google.
+        </p>
+        <p><strong>Oplossing:</strong> overstappen op Vosk, dat offline werkt. Ik wil namelijk niet dat stemmen van medewerkers naar een extern bedrijf gaan (zie deel 03).</p>
+
+        <h4>6. "Vosk niet bereikbaar": het langste probleem</h4>
+        <p><strong>Probleem:</strong> de browser gaf steeds <code>NetworkError when attempting to fetch resource</code>.</p>
+        <p><strong>Wat ik eerst dacht:</strong> dat de Vosk-server niet draaide. Soms was dat ook zo (venster dicht), maar ook met een draaiende server bleef de fout komen.</p>
+        <p>
+          <strong>Hoe ik het uitzocht:</strong> ik heb Vosk getest vanaf de opdrachtprompt, en
+          daar reageerde hij wél. Dus de server werkte, maar de browser kon er niet bij. Het woord
+          "NetworkError" stuurde me de verkeerde kant op. Hier kwam ik zelf niet uit en heb ik een
+          AI-assistent laten meekijken. Er bleken twee oorzaken te zijn:
+        </p>
+        <ol class="process-list">
+          <li>
+            <strong>CORS.</strong> De pagina draait op poort 9000 en Vosk op 5555. Voor de browser
+            zijn dat twee verschillende websites. De Vosk-server moest dat expliciet toestaan.
+          </li>
+          <li>
+            <strong>Het verkeerde audioformaat.</strong> In de code stond
+            <code>type: 'audio/wav'</code>, maar de browser neemt op in WebM. Een label
+            veranderen verandert het bestand niet.
+          </li>
+        </ol>
+        <p>
+          <strong>Afweging:</strong> ik kon <code>ffmpeg</code> op de server installeren, maar dan
+          moet iedereen die het project gebruikt nóg een programma installeren. Daarom laat ik de
+          browser de opname zelf omzetten naar WAV van 16 kHz mono.
+        </p>
+        <div class="code-snippets">
+          <figure class="code-card">
+            <figcaption>De browser zet de opname zelf om naar WAV (app.js)</figcaption>
+            <pre><code>async function toWav16k(blob) {
+  const ctx = new AudioContext();
+  const decoded = await ctx.decodeAudioData(
+    await blob.arrayBuffer());
+  const length = Math.ceil(decoded.duration * 16000);
+  const off = new OfflineAudioContext(1, length, 16000);
+  ...
+}</code></pre>
+          </figure>
+        </div>
+
+        <h4>7. Na een aanpassing bleef de oude fout staan</h4>
+        <p><strong>Probleem:</strong> soms zag ik na een oplossing nog steeds dezelfde foutmelding.</p>
+        <p><strong>Oorzaak:</strong> de browser bewaarde de oude <code>app.js</code> in zijn cache.</p>
+        <p><strong>Oplossing:</strong> een versienummer achter het script (<code>app.js?v=7</code>) en Ctrl+F5 om de cache te legen. Les: controleer eerst of je wel naar de nieuwe code kijkt.</p>
+
+        <h4>8. Het startscript opende de verkeerde pagina</h4>
+        <div class="content-with-image content-with-image--reverse">
+          <div>
+            <p><strong>Wat ik wilde:</strong> dubbelklikken op het <code>.bat</code>-bestand en dat de pet meteen opent.</p>
+            <p><strong>Wat er gebeurde (bug):</strong> de browser opende niet de pet, maar een lijst met de bestanden uit de map. Je moest dan zelf nog op <code>MockRijk_Pet_Only_Light.html</code> klikken. Ook kon je niet zien of alle servers echt draaiden.</p>
+            <p><strong>Oplossing:</strong> het startscript ruimt eerst oude processen op dezelfde poorten op, wacht tot elk onderdeel antwoordt, laat de status zien en opent daarna direct de pet-pagina.</p>
+          </div>
+          <figure class="inline-image">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_4.jpeg" data-alt="Directory listing in plaats van de pet-pagina">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_4.jpeg" alt="Directory listing in plaats van de pet-pagina">
+            </button>
+            <figcaption>Bug: de map opende in plaats van de pet.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Deel 05 &middot; 27 november ('s nachts) &middot; Stoppen en opnieuw kijken</p>
+        <h3>Meer bouwen is niet hetzelfde als vooruitgang</h3>
+        <p>
+          <strong>Probleem:</strong> rond half twee 's nachts merkte ik dat het project uit de hand
+          liep. Er kwamen steeds nieuwe bestanden bij: een nieuwe HTML-pagina, een nieuw
+          startscript, losse documentatie. Spraak was er even helemaal uit gehaald, en de pet zelf
+          opende geen tekstvak meer als je erop klikte.
+        </p>
+        <p>
+          <strong>Waarom het misging:</strong> bij elke fout bouwde ik er iets naast in plaats van
+          het bestaande te repareren. Daardoor wist ik niet meer welk bestand nu echt gebruikt werd.
+        </p>
+        <p>
+          <strong>Wat ik deed:</strong> stoppen, iets terugdraaien en het doel opnieuw opschrijven:
+        </p>
+        <ul>
+          <li>het moet werken in de bestaande pet-pagina, niet in een nieuwe pagina;</li>
+          <li>CSS hoort in <code>style.css</code> en JavaScript in <code>app.js</code>;</li>
+          <li>geen documentatie zolang de code nog verandert;</li>
+          <li>klein en simpel houden.</li>
+        </ul>
+        <p>
+          <strong>Het volgende probleem:</strong> daarna sloeg het de andere kant op door. De AI
+          werkte alleen nog op trefwoorden. Op "ik heb een probleem met mijn team" kwam een
+          standaardzin terug. Ik had het zó klein gemaakt dat het doel van dag 1 eruit was. Dus
+          weer uitbreiden, maar nu één ding tegelijk, en na elke stap controleren of het nog bij
+          het doel hoorde.
+        </p>
+        <p>
+          <strong>Knoppen:</strong> er stond ineens een losse knop met een "D" in beeld waar ik niet
+          om had gevraagd. Ik heb precies vastgelegd wat waar hoort: linksonder de sneltoetsen,
+          rechtsboven het debugpaneel met wat de AI denkt en doet. Dat paneel zie ik als gereedschap
+          voor mezelf: zonder dat paneel had ik de "network"-fout en de Vosk-fout nooit gevonden.
+        </p>
+        <div class="content-with-image">
+          <div>
+            <p>
+              <strong>Probleem:</strong> met de knoppen erbij wilde ik zien wat de AI allemaal
+              doet. Het debugpaneel liet alles zien, maar nog in computertaal: losse JSON, tijden
+              in milliseconden en percentages. Voor iemand anders was dat niet te lezen.
+            </p>
+            <p>
+              <strong>Wat ik eraan zag:</strong> de JSON liet wel zien wáár de tijd zat: 16
+              seconden voor de interpretatie en 35 seconden voor het antwoord, samen 52 seconden.
+              De interpretatie liep ook via de LLM, dus dat waren twee trage aanroepen per vraag.
+            </p>
+            <p>
+              <strong>Oplossing:</strong> de interpretatie gaat standaard via de regels
+              (<code>llm_interpretatie: false</code>), zodat de LLM alleen het antwoord schrijft.
+              Het paneel toont nu de drie stappen in gewone taal (zie deel 08).
+            </p>
+          </div>
+          <figure class="inline-image">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_5.jpeg" data-alt="Het debugpaneel met ruwe JSON naast het antwoord van Tsundere">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_5.jpeg" alt="Het debugpaneel met ruwe JSON naast het antwoord van Tsundere">
+            </button>
+            <figcaption>Het debugpaneel, nog in computertaal.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Deel 06 &middot; 27 november &middot; De engine robuust maken</p>
+        <h3>Een pipeline die altijd antwoord geeft</h3>
+        <p>
+          Het inzicht uit probleem 4 (de pet mag niet stilvallen) heb ik hier uitgewerkt. Elke stap
+          heeft een terugvaloptie.
+        </p>
+        <p>
+          <strong>Afweging:</strong> nu er een STM was, had ik de trefwoorden kunnen weggooien. Ik
+          heb ze bewust gehouden: de STM moet de eerste keer 2 GB downloaden en laden, en in die
+          tijd, of op een computer zonder dat model, moet de pet nog steeds iets zinnigs zeggen.
+        </p>
+
+        <div class="report-data">
+          <div>
+            <h4>Als iets uitvalt</h4>
+            <table>
+              <caption>Terugvalopties per stap</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Stap</th>
+                  <th scope="col">Als het niet werkt</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Trefwoorden</td><td>Werkt altijd, geen AI nodig</td></tr>
+                <tr><td>STM</td><td>Engine draait door op trefwoorden</td></tr>
+                <tr><td>Ollama uit</td><td>Vast sjabloon, na 30 s opnieuw proberen</td></tr>
+                <tr><td>Ollama traag</td><td>Sjabloon, maar niet als offline gemarkeerd</td></tr>
+                <tr><td>Fout LLM-antwoord</td><td>Sjabloon</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h4>Het gezicht van Tsundere</h4>
+            <table>
+              <caption>Het gezicht volgt wat de engine echt doet</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Situatie</th>
+                  <th scope="col">Gezicht</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Invoerveld open</td><td><code>^_^</code></td></tr>
+                <tr><td>Wacht op de engine</td><td><code>o_o</code></td></tr>
+                <tr><td>Sterke match</td><td><code>¬ᴗ¬</code></td></tr>
+                <tr><td>Vervolgvraag nodig</td><td><code>?_?</code></td></tr>
+                <tr><td>Server niet bereikbaar</td><td><code>T_T</code></td></tr>
+                <tr><td>Microfoon aan</td><td><code>•_•</code></td></tr>
+                <tr><td>Leest voor</td><td><code>0ᴗ0</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h4>Problemen die ik tegenkwam bij het testen</h4>
+        <ul>
+          <li>
+            <strong>Ollama uit = elke vraag wacht op een time-out.</strong> Oplossing: na een
+            mislukte poging probeert de engine het pas na 30 seconden opnieuw; ondertussen komt het
+            sjabloonantwoord meteen. <em>Valkuil:</em> traag is niet hetzelfde als uit. Een
+            time-out betekent soms alleen dat het model nog laadt. Dan markeer ik Ollama
+            daarom niet als offline.
+          </li>
+          <li>
+            <strong>De LLM noemde soms de verkeerde dienst</strong>, of begon over "de JSON" en
+            "de gegevens". Oplossing: de code controleert het antwoord (<code>answer_ok</code>).
+            Staat de aanbevolen dienst er niet in, dan wordt het sjabloon gebruikt.
+          </li>
+          <li>
+            <strong>De LLM kan prijzen, telefoonnummers of diensten verzinnen.</strong> Afweging:
+            de regels daartegen had ik in het persoonlijkheidsbestand kunnen zetten, maar dan haalt
+            iemand die de toon aanpast ze er per ongeluk uit. Daarom staan ze in de code.
+          </li>
+          <li>
+            <strong>"Loopbaan" telde dubbel</strong>, want het trefwoord "baan" zit erin. Oplossing:
+            een kort trefwoord telt niet mee als het binnen een langer gevonden trefwoord valt.
+          </li>
+          <li>
+            <strong>Eén bericht, twee vragen.</strong> Bij "ik heb stress en mijn team werkt slecht
+            samen" kwam maar één dienst terug. Oplossing: het bericht wordt opgeknipt in losse
+            behoeften, en elke behoefte krijgt een eigen dienst.
+          </li>
+          <li>
+            <strong>Tsundere leek vast te lopen.</strong> Het denkgezicht stond er maar 0,75
+            seconde, terwijl een antwoord soms 15 seconden duurt. Nu blijft ze denken tot het
+            antwoord er is. <em>Nieuwe valkuil:</em> zette je de microfoon aan en meteen weer uit,
+            dan bleef ze voor altijd luisteren-kijken. Daarom zet het uitzetten van de microfoon het
+            gezicht nu ook terug.
+          </li>
+          <li>
+            <strong>Waar komt het gezicht vandaan?</strong> Afweging: ik laat het afhangen van wat
+            de engine teruggeeft (<code>onvoldoende_info</code> en <code>sterkte</code>), niet van
+            de tekst. De engine weet zeker of de match sterk was; de tekst komt van de LLM en is
+            minder betrouwbaar.
+          </li>
+        </ul>
+
+        <div class="code-snippets">
+          <figure class="code-card">
+            <figcaption>Veiligheidsregels in de code (ai_llm.py)</figcaption>
+            <pre><code>HARDE_REGELS = """
+- Gebruik uitsluitend de aanbevelingen uit
+  de gegevens. Verzin geen diensten, prijzen,
+  beschikbaarheid of telefoonnummers.
+- Verwijs nooit naar "de gegevens" of JSON.
+"""</code></pre>
+          </figure>
+          <figure class="code-card">
+            <figcaption>Het LLM-antwoord wordt gecontroleerd (pipeline.py)</figcaption>
+            <pre><code>def answer_ok(answer, recs):
+    low = answer.lower()
+    if any(b in low for b in BAD_MARKERS):
+        return False
+    for r in recs:
+        if r["name"].lower() in low:
+            return True</code></pre>
+          </figure>
+          <figure class="code-card">
+            <figcaption>Drempels staan in een bestand (config.json)</figcaption>
+            <pre><code>"thresholds": {
+  "min_score": 0.30,
+  "weak_score": 0.45,
+  "strong_score": 0.60,
+  "max_recommendations": 3
+}</code></pre>
+          </figure>
+        </div>
+        <p>
+          De drempels in <code>config.json</code> zijn startwaarden. Ik weet nog niet of ze
+          goed zijn; dat moet blijken uit echte vragen. Daarom kunnen ze worden aangepast zonder
+          de code te veranderen.
+        </p>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Deel 07 &middot; 27 november &middot; Opruimen en meegeven</p>
+        <h3>Kan ik deze map aan een vriend geven?</h3>
+        <p>
+          <strong>Probleem:</strong> er lagen zes losse documenten uit verschillende fases die
+          elkaar tegenspraken. Er stond bijvoorbeeld nog <code>ollama pull BAAI/bge-m3</code> in
+          (de fout uit probleem 2), en de bewering dat het "production-ready" was. Dat klopt niet:
+          er is geen inlog en het draait alleen op <code>localhost</code>. Het is een prototype.
+          Ook de testpagina <code>test_speech.html</code> werkte niet meer. Een kapotte testpagina
+          is erger dan geen testpagina, dus die is weg.
+        </p>
+        <p>
+          Ik heb er één handleiding van gemaakt (<code>README.md</code>) plus een korte
+          <code>STARTEN.md</code> voor iemand die het alleen wil gebruiken. Ik heb nagekeken dat de
+          engine niets nodig heeft van buiten de map, en opgeschreven wat er apart geïnstalleerd
+          moet worden. Het startscript <code>start_all_ai.bat</code> ruimt oude processen op,
+          start de engine, Vosk en de webserver, wacht tot alles antwoordt en opent pas dan de
+          pet-pagina.
+        </p>
+        <a class="pdf-download zip-download" href="assets/dev3/mockrijk_AI.zip" download>
+          Download de code van Tsundere (ZIP)
+        </a>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Deel 08 &middot; 27 november &middot; Eindresultaat</p>
+        <h3>Tsundere zoals ze nu werkt</h3>
+        <div class="content-with-image">
+          <div>
+            <p>
+              Op de vraag "ik heb een probleem met mijn team" raadt Tsundere nu
+              <strong>Dag(deel) teamcoaching</strong> aan, in gewone taal. Het debugpaneel is
+              leesbaar geworden en volgt de drie stappen van de engine:
+            </p>
+            <ol class="process-list">
+              <li>uit je bericht gehaald: behoeften, sleutelwoorden en betrokkenen;</li>
+              <li>het besluit van de engine (Python): sterk, 61%;</li>
+              <li>het antwoord in gewone taal (AI), met de tijd per stap.</li>
+            </ol>
+            <p>
+              Het antwoord kwam nu in ongeveer 20 seconden in plaats van 52, en Tsundere leest
+              het voor met een Nederlandse stem.
+            </p>
+          </div>
+          <figure class="inline-image">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_6.jpeg" data-alt="Het eindproduct: Tsundere met een aanbeveling en een leesbaar debugpaneel">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_6.jpeg" alt="Het eindproduct: Tsundere met een aanbeveling en een leesbaar debugpaneel">
+            </button>
+            <figcaption>Het eindproduct.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Terugblik &middot; Hoe ik nadacht</p>
+        <h3>Wat was het moeilijkst?</h3>
+        <ul>
+          <li>
+            <strong>Een foutmelding die de verkeerde kant op wijst.</strong> Bij "NetworkError"
+            zocht ik naar een netwerkprobleem, maar het was CORS plus een verkeerd audioformaat.
+            Ik kwam pas verder toen ik het probleem in stukken ging opdelen: werkt de server los?
+            Ja. Kan de browser erbij? Nee. Dan zit het tussen die twee in.
+          </li>
+          <li>
+            <strong>Werken in de code van iemand anders.</strong> Ik wist niet wat ik kapot zou
+            maken. Daarom heb ik eerst een dag alleen gekeken en alles in een eigen map gebouwd.
+          </li>
+          <li>
+            <strong>De goede grootte vinden.</strong> Ik ben één keer te groot gegaan (allemaal
+            nieuwe bestanden) en één keer te klein (alleen nog trefwoorden). Wat hielp: het doel
+            opschrijven en per stap controleren of het daarbij hoort.
+          </li>
+          <li>
+            <strong>Een AI-assistent die niet altijd gelijk heeft.</strong> De assistent hielp bij
+            Vosk, maar raadde ook <code>ollama pull BAAI/bge-m3</code> aan. Ik heb geleerd zijn
+            antwoorden te controleren in plaats van ze over te nemen.
+          </li>
+        </ul>
+
+        <div class="report-data">
+          <div>
+            <h4>Alle problemen op een rij</h4>
+            <table>
+              <caption>Probleem en echte oorzaak</caption>
+              <thead>
+                <tr><th scope="col">Wat ik zag</th><th scope="col">Echte oorzaak</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Niets klikbaar</td><td>Lege <code>style.css</code> en <code>app.js</code></td></tr>
+                <tr><td>"manifest does not exist"</td><td>bge-m3 is geen Ollama-model</td></tr>
+                <tr><td>"Ollama fout: 404"</td><td>Model niet gedownload</td></tr>
+                <tr><td>Geen antwoord</td><td>Ollama laadde nog</td></tr>
+                <tr><td>Luisteren valt uit</td><td>Browserspraak via Google</td></tr>
+                <tr><td>"NetworkError" bij Vosk</td><td>CORS + WebM in plaats van WAV</td></tr>
+                <tr><td>Oude fout blijft</td><td>Browsercache</td></tr>
+                <tr><td>Map in plaats van pet</td><td>Startscript opende verkeerd adres</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h4>Hoe ik het uitzocht</h4>
+            <table>
+              <caption>Mijn aanpak bij een fout</caption>
+              <thead>
+                <tr><th scope="col">Stap</th><th scope="col">Wat ik doe</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1. Lezen</td><td>De foutmelding letterlijk lezen</td></tr>
+                <tr><td>2. Meten</td><td>Debugpaneel en log bekijken</td></tr>
+                <tr><td>3. Opdelen</td><td>Elk onderdeel los testen</td></tr>
+                <tr><td>4. Afwegen</td><td>Opties vergelijken (bijv. ffmpeg of de browser)</td></tr>
+                <tr><td>5. Controleren</td><td>Cache legen en opnieuw testen</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="blog_block learning-block">
+        <p class="block-label">Leeruitkomst: Persoonlijk Leiderschap</p>
+        <h3>Bijsturen als het misgaat</h3>
+        <p>
+          Ik heb deze opdracht zelf opgepakt en zelf de grenzen bepaald. Op het moment dat het
+          project 's nachts uit de hand liep, ben ik gestopt in plaats van door te bouwen. Ik heb
+          het doel opnieuw opgeschreven en iets teruggedraaid. Ook heb ik hulp gevraagd toen ik
+          bij Vosk vastliep, en de antwoorden van de AI-assistent zelf gecontroleerd.
+        </p>
+      </section>
+
+      <section class="blog_block learning-block">
+        <p class="block-label">Leeruitkomst: Ontwerpen &amp; Realiseren</p>
+        <h3>Van eisen naar een werkend prototype</h3>
+        <p>
+          Ik ben begonnen met eisen (lokaal, goed Nederlands, gratis, draait op een laptop) en heb
+          op basis daarvan modellen vergeleken (deel 03). Daarna heb ik een ontwerp gemaakt waarin
+          de AI herkent en verwoordt, maar Python beslist. Daardoor is het antwoord controleerbaar
+          en kan de AI geen diensten verzinnen. Het prototype heb ik zo gebouwd dat het blijft
+          werken als een onderdeel uitvalt, en ik heb het getest met vragen zoals "ik heb een
+          probleem met mijn team".
+        </p>
+      </section>
+
+      <section class="blog_block learning-block">
+        <p class="block-label">Reflectie</p>
+        <h3>Wat ik leerde</h3>
+        <ul>
+          <li><strong>Lees de foutmelding letterlijk.</strong> "Manifest does not exist" en "NetworkError" betekenden iets anders dan ik eerst dacht.</li>
+          <li><strong>Meet in plaats van gokken.</strong> Het debugpaneel en een test vanaf de opdrachtprompt lieten zien wélk onderdeel het probleem was.</li>
+          <li><strong>Een label is geen formaat.</strong> <code>audio/wav</code> op een WebM-bestand zetten maakt er geen WAV van.</li>
+          <li><strong>Laat de beslissing bij code die je kunt controleren.</strong> Python kiest de dienst, de LLM verwoordt het alleen.</li>
+          <li><strong>Ga uit van uitval.</strong> Elk onderdeel dat kan uitvallen, heeft een plan B.</li>
+          <li><strong>Klein houden is een keuze die je steeds opnieuw maakt.</strong> Ik ben één keer te groot gegaan en één keer te klein.</li>
+        </ul>
+        <h4>Wat nog open staat</h4>
+        <ul>
+          <li>De drempels in <code>config.json</code> testen met echte vragen van medewerkers.</li>
+          <li>Testen hoe goed de Nederlandse voorleesstem klinkt op andere computers.</li>
+          <li>Op een andere computer testen of <code>STARTEN.md</code> echt genoeg is.</li>
+        </ul>
+      </section>
+
+      <section class="blog_block">
+        <p class="block-label">Galerij</p>
+        <h3>Alle Dev 03-beelden</h3>
+        <p class="gallery-intro">Klik op een afbeelding om deze groter te openen. Klik daarna nogmaals om verder in te zoomen.</p>
         <div class="image-gallery">
           <figure class="gallery_img">
-            <div class="gallery-placeholder">Dev 03<br>afbeelding</div>
-            <figcaption>Testplek voor een afbeelding van Dev 03.</figcaption>
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_1.jpeg" data-alt="De originele MockRijk-pet van Ian">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_1.jpeg" alt="De originele MockRijk-pet van Ian">
+            </button>
+            <figcaption>1. De pet van Ian.</figcaption>
+          </figure>
+          <figure class="gallery_img">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_2.jpeg" data-alt="De originele pet met het invoerveld open">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_2.jpeg" alt="De originele pet met het invoerveld open">
+            </button>
+            <figcaption>2. Het invoerveld van de originele pet.</figcaption>
+          </figure>
+          <figure class="gallery_img">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_3.jpeg" data-alt="Tsundere geeft de melding Ollama fout: 404">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_3.jpeg" alt="Tsundere geeft de melding Ollama fout: 404">
+            </button>
+            <figcaption>3. Ollama fout 404.</figcaption>
+          </figure>
+          <figure class="gallery_img">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_4.jpeg" data-alt="Directory listing in plaats van de pet-pagina">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_4.jpeg" alt="Directory listing in plaats van de pet-pagina">
+            </button>
+            <figcaption>4. Bug: het startscript opende de map in plaats van de pet.</figcaption>
+          </figure>
+          <figure class="gallery_img">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_5.jpeg" data-alt="Het debugpaneel met ruwe JSON naast het antwoord van Tsundere">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_5.jpeg" alt="Het debugpaneel met ruwe JSON naast het antwoord van Tsundere">
+            </button>
+            <figcaption>5. Knoppen en debugpaneel in computertaal.</figcaption>
+          </figure>
+          <figure class="gallery_img">
+            <button class="image-trigger" type="button" data-image="assets/dev3/Foto's/Mockrijk_pet_6.jpeg" data-alt="Het eindproduct: Tsundere met een aanbeveling en een leesbaar debugpaneel">
+              <img src="assets/dev3/Foto's/Mockrijk_pet_6.jpeg" alt="Het eindproduct: Tsundere met een aanbeveling en een leesbaar debugpaneel">
+            </button>
+            <figcaption>6. Het eindproduct.</figcaption>
           </figure>
         </div>
       </section>
@@ -61,6 +758,3 @@
   <script src="js/script.js"></script>
 </body>
 </html>
-
-
-

@@ -1,0 +1,21 @@
+{
+  "use_stm": true,
+  "use_llm": true,
+  "llm_interpretatie": false,
+  "stm_model": "BAAI/bge-m3",
+  "ollama_url": "http://localhost:11434",
+  "ollama_model": "neural-chat",
+  "ollama_timeout_s": 90,
+  "rules_boost": 0.2,
+  "thresholds": {
+    "min_score": 0.30,
+    "min_score_rules_only": 0.5,
+    "weak_score": 0.45,
+    "strong_score": 0.60,
+    "recommend_window": 0.12,
+    "max_recommendations": 3,
+    "multi_need_min": 0.45,
+    "min_words": 3
+  },
+  "long_question_words": 25
+}

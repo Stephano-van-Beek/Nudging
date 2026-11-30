@@ -1,0 +1,488 @@
+/* kleuren en vaste waarden */
+:root {
+  --ink: #23372e;
+  --sub: #6e8578;
+  --mint: #c9e7d7;
+  --mint-dark: #356b52;
+  --card: #fffefc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse 48% 39% at 49% 48%, #e7f6eb 0%, #f3f9f2 48%, transparent 100%),
+    linear-gradient(155deg, #fffefa 6%, #f9fbf7 55%, #f2f8f4 100%);
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible, input:focus-visible {
+  outline: 3px solid #70a689;
+  outline-offset: 5px;
+}
+
+/* het hele scherm, Tsundere in het midden */
+.scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 720px);
+  min-height: 580px;
+  height: min(100dvh, 720px);
+  isolation: isolate;
+}
+
+.aura {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #cfecdf65, transparent 70%);
+  filter: blur(24px);
+  transform: translateY(3px);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.pet-zone {
+  position: relative;
+  width: 350px;
+  height: 270px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-7px);
+}
+
+.shadow {
+  width: 136px;
+  height: 16px;
+  border-radius: 50%;
+  background: #52896a23;
+  filter: blur(10px);
+  position: absolute;
+  bottom: 29px;
+  animation: shadow 4s ease-in-out infinite;
+}
+
+/* Tsundere: het bolletje zelf */
+.pet {
+  width: 183px;
+  height: 167px;
+  position: relative;
+  border: 1px solid #deeee3;
+  border-radius: 44% 47% 45% 48% / 47% 43% 49% 45%;
+  background: linear-gradient(145deg, #fff 3%, #fcfffb 58%, #e7f5ea 100%);
+  color: var(--ink);
+  box-shadow: inset 7px 10px 22px #ffffffb8, inset -9px -13px 18px #bce4d122,
+              0 23px 44px #567e671c, 0 6px 15px #607e6817;
+  display: grid;
+  place-items: center;
+  border-width: 1px;
+  -webkit-tap-highlight-color: transparent;
+  animation: float 4s ease-in-out infinite;
+  transition: box-shadow .25s ease, filter .25s ease;
+}
+
+.pet::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 34px;
+  width: 53px;
+  height: 18px;
+  border-radius: 50%;
+  transform: rotate(-27deg);
+  background: #ffffffde;
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.pet:hover {
+  box-shadow: inset 7px 10px 22px #fff, inset -9px -13px 18px #bce4d122, 0 30px 58px #50776029;
+}
+
+.pet:active {
+  filter: brightness(.98);
+}
+
+/* het gezichtje (0_0, ^_^ ...) */
+.face {
+  font: 600 clamp(35px, 7vw, 51px)/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: -.15em;
+  padding-right: .15em;
+  user-select: none;
+  transform: translateY(2px);
+  display: inline-block;
+}
+
+/* blosjes, worden feller bij hover en als ze blij is */
+.cheeks {
+  position: absolute;
+  top: 93px;
+  left: 30px;
+  width: 25px;
+  height: 11px;
+  border-radius: 50%;
+  background: #e9b6ae44;
+  box-shadow: 98px 0 #e9b6ae44;
+  opacity: .45;
+  transition: opacity .2s;
+}
+
+.pet:hover .cheeks, .pet.happy .cheeks {
+  opacity: 1;
+}
+
+/* stemmingen: app.js zet deze classes op de pet (zie mood() in app.js) */
+.pet.blink .face {
+  animation: blink .14s ease-in-out 2 alternate;
+}
+
+.pet.happy {
+  animation: float 2.7s ease-in-out infinite, happy .52s ease-in-out 2;
+}
+
+.pet.thinking {
+  animation: float 4s ease-in-out infinite, think 1s ease-in-out infinite alternate;
+}
+
+.pet.talking .face {
+  animation: talk .24s ease-in-out infinite alternate;
+}
+
+.pet.surprised {
+  animation: float 4s ease-in-out infinite, pop .48s ease-out;
+}
+
+/* verdrietig (iets kapot): ze zakt wat in en wordt grijziger */
+.pet.sad {
+  animation: float 5s ease-in-out infinite;
+  filter: saturate(.55);
+  translate: 0 6px;
+  transition: filter .3s, translate .3s;
+}
+
+/* luisteren: rand die rustig "ademt" zolang de mic aan staat */
+.pet.listening {
+  animation: float 4s ease-in-out infinite, listen 1.4s ease-in-out infinite;
+}
+
+/* via outline, anders is de box-shadow van de pet weg */
+@keyframes listen {
+  0%, 100% { outline: 3px solid #e0565666; outline-offset: 2px; }
+  50%      { outline: 3px solid #e0565600; outline-offset: 12px; }
+}
+
+/* tekstballon boven Tsundere */
+.speech {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 115px);
+  transform: translate(-50%, 13px) scale(.97);
+  width: max-content;
+  max-width: min(365px, calc(100vw - 32px));
+  padding: 15px 19px;
+  border-radius: 19px 19px 19px 5px;
+  box-shadow: 0 14px 40px #476a5718;
+  border: 1px solid #e7ede7;
+  background: #ffffffeb;
+  line-height: 1.5;
+  font-size: 14px;
+  white-space: pre-wrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .23s, transform .23s;
+  z-index: 5;
+}
+
+.speech.visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* invoerveld, standaard verborgen tot je op Tsundere klikt */
+.composer {
+  position: absolute;
+  top: calc(50% + 113px);
+  left: 50%;
+  transform: translate(-50%, 8px);
+  width: min(390px, calc(100vw - 36px));
+  padding: 7px 7px 7px 17px;
+  background: #fffffff2;
+  border: 1px solid #e1eae2;
+  border-radius: 100px;
+  box-shadow: 0 17px 45px #476a5717;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .23s, transform .23s;
+}
+
+.composer.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.composer input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--ink);
+  padding: 9px 0;
+  font-size: 14px;
+}
+
+.composer input::placeholder {
+  color: #94a99b;
+}
+
+.composer button {
+  border: 0;
+  background: #42775c;
+  color: white;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 36px;
+  min-width: 36px;
+  font-size: 21px;
+  line-height: 1;
+  transition: background .2s, transform .2s;
+}
+
+.composer button:hover {
+  background: #2c5c43;
+  transform: translateY(-1px);
+}
+
+.composer button:disabled {
+  background: #a4b9ab;
+  cursor: wait;
+}
+
+/* microfoon: rood en knipperend zolang je inspreekt */
+#mic-button {
+  background: #42775c;
+}
+
+#mic-button.active {
+  background: #d64545;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+#mic-button.active:hover {
+  background: #b83636;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(214, 69, 69, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(214, 69, 69, 0);
+  }
+}
+
+/* tekst alleen voor schermlezers, niet zichtbaar */
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* animaties */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(2px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(2deg);
+  }
+}
+
+@keyframes shadow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: .8;
+  }
+  50% {
+    transform: scale(.76);
+    opacity: .47;
+  }
+}
+
+@keyframes blink {
+  to {
+    transform: translateY(2px) scaleY(.12);
+  }
+}
+
+@keyframes happy {
+  0%, 100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -8deg;
+  }
+  75% {
+    rotate: 8deg;
+  }
+}
+
+@keyframes think {
+  to {
+    translate: 6px -3px;
+  }
+}
+
+@keyframes talk {
+  to {
+    transform: translateY(-2px) scale(1.06);
+  }
+}
+
+@keyframes pop {
+  0% {
+    scale: .75;
+  }
+  65% {
+    scale: 1.12;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* kleine schermen: alles wat kleiner */
+@media (max-height: 520px) {
+  .scene {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .pet-zone {
+    transform: translateY(-2px);
+    height: 210px;
+  }
+  .pet {
+    width: 130px;
+    height: 122px;
+  }
+  .face {
+    font-size: 37px;
+  }
+  .cheeks {
+    display: none;
+  }
+  .shadow {
+    bottom: 4px;
+  }
+  .speech {
+    bottom: calc(50% + 84px);
+  }
+  .composer {
+    top: calc(50% + 90px);
+  }
+}
+
+/* knoppen: debug rechtsboven, shortcuts linksonder */
+#ai-toggle, #shortcuts-toggle {
+  position: fixed; background: #42775c; color: #fff; border: none; border-radius: 50%;
+  width: 40px; height: 40px; font-size: 18px; display: flex; align-items: center;
+  justify-content: center; z-index: 999;
+}
+#ai-toggle { top: 15px; right: 15px; }
+#shortcuts-toggle { bottom: 15px; left: 15px; }
+#ai-toggle:hover, #shortcuts-toggle:hover { background: #2c5c43; }
+
+#ai-window, #shortcuts-panel {
+  position: fixed; background: #fff; border: 2px solid #42775c; border-radius: 8px;
+  display: none; flex-direction: column; z-index: 998; box-shadow: 0 10px 30px rgba(0,0,0,.2);
+}
+#ai-window.visible, #shortcuts-panel.visible { display: flex; }
+#ai-window { top: 62px; right: 15px; width: 420px; max-width: calc(100vw - 30px); height: 300px; }
+#shortcuts-panel { bottom: 62px; left: 15px; width: 280px; }
+
+#ai-window .header, #shortcuts-panel .header {
+  background: #42775c; color: #fff; padding: 10px; font-weight: bold; border-radius: 6px 6px 0 0;
+}
+#debug-panel, #shortcuts-list { flex: 1; overflow-y: auto; padding: 10px; background: #f9f9f9; }
+#debug-panel { font: 12px/1.4 ui-monospace, Consolas, monospace; color: #333; }
+#debug-panel div { margin: 2px 0; word-break: break-word; }
+
+.shortcut-item { margin: 8px 0; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+.shortcut-key {
+  background: #e8f5e9; border: 1px solid #42775c; border-radius: 4px; padding: 3px 6px;
+  font: bold 12px monospace; color: #2c5c43; display: inline-block; margin-bottom: 4px;
+}
+.shortcut-desc { color: #666; font-size: 12px; }
+
+/* lange antwoorden scrollen in de ballon, JSON in debug houdt z'n enters */
+.speech { max-height: 42vh; overflow-y: auto; }
+.speech.visible { pointer-events: auto; }
+
+/* beter leesbaar: grotere, donkerdere tekst in de ballon */
+.speech {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #1f2d25;
+  background: #ffffff;
+  max-width: min(460px, calc(100vw - 32px));
+  /* nooit hoger dan de ruimte boven Tsundere, ook niet met inzoomen. de rest scrollt */
+  max-height: max(120px, calc(50vh - 140px));
+}
+
+/* voorlees knop */
+.composer #voice-button { font-size: 17px; }
+.composer #voice-button.off { background: #a4b9ab; }
+
+/* debug venster: groter, gewone letter voor de samenvatting, JSON inklapbaar */
+#ai-window { width: 460px; height: min(560px, calc(100vh - 80px)); }
+#debug-panel { font: 13px/1.5 system-ui, "Segoe UI", sans-serif; color: #222; }
+#debug-panel .dbg-line { color: #666; font-size: 12px; }
+.dbg-card {
+  background: #fff; border: 1px solid #d6e4da; border-left: 4px solid #42775c;
+  border-radius: 6px; padding: 8px 10px; margin: 8px 0;
+}
+.dbg-title { font-weight: 700; color: #2c5c43; margin: 6px 0 3px; }
+.dbg-title:first-child { margin-top: 0; }
+.dbg-row { display: flex; gap: 8px; margin: 2px 0; }
+.dbg-label { flex: 0 0 108px; color: #667; }
+.dbg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.dbg-chip { background: #e8f5e9; border: 1px solid #b9d8c3; border-radius: 10px; padding: 0 7px; font-size: 12px; }
+.dbg-recs { margin: 2px 0 4px; padding-left: 22px; }
+.dbg-recs .sterkte-sterk { color: #1e6b3a; font-weight: 600; }
+.dbg-recs .sterkte-zwak { color: #8a5a00; }
+.dbg-json summary { cursor: pointer; color: #42775c; margin-top: 6px; }
+.dbg-json pre {
+  font: 11.5px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word;
+  background: #f4f6f4; padding: 6px; border-radius: 4px; max-height: 260px; overflow: auto;
+}
